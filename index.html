@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soporte Técnico</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: system-ui, Arial, sans-serif;
+            background: #f7f9fb;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background: #222;
+            color: white;
+            padding: 16px 24px;
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 16px;
+        }
+
+        header nav a.active {
+            border-bottom: 2px solid #fff;
+            padding-bottom: 2px;
+        }
+
+        main {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        /* --- Dashboard --- */
+        .acciones {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .acciones input {
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            flex: 1;
+        }
+
+        .acciones button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        #btnExportExcel {
+            background: #28a745;
+            color: white;
+        }
+
+        #btnExportPDF {
+            background: #dc3545;
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f1f1f1;
+        }
+
+        tr:hover {
+            background: #f9f9f9;
+        }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .entregado {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .pendiente {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .proceso {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        /* --- Formulario --- */
+        .container {
+            background: #fff;
+            width: 100%;
+            max-width: 900px;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            margin: auto;
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #333;
+            font-size: 1.6rem;
+        }
+
+        form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #444;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+        }
+
+        textarea {
+            grid-column: 1 / -1;
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        .actions {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        button.primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        button.primary:hover {
+            background: #1d4ed8;
+        }
+
+        button.secondary {
+            background: #10b981;
+            color: white;
+        }
+
+        button.secondary:hover {
+            background: #059669;
+        }
+
+        .msg {
+            margin-top: 15px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* --- Vistas --- */
+        .view {
+            display: none;
+        }
+
+        .view.active {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div>⚙️ Soporte Técnico</div>
+        <nav>
+            <a href="#" class="active" data-view="dashboard">Dashboard</a>
+            <a href="#" data-view="formulario">Nuevo Registro</a>
+        </nav>
+    </header>
+
+    <main>
+        <!-- Dashboard -->
+        <section id="dashboard" class="view active">
+            <div class="acciones">
+                <input type="text" id="buscar" placeholder="Buscar por tipo, persona, problema...">
+                <button id="btnExportExcel">📥 Exportar Excel</button>
+                <button id="btnExportPDF">📄 Exportar PDF</button>
+            </div>
+
+            <table id="tablaRegistros">
+                <thead>
+                    <tr>
+                        <th>Tipo</th>
+                        <th>Marca/Modelo</th>
+                        <th>Problema</th>
+                        <th>Persona que entrega</th>
+                        <th>Fecha recibido</th>
+                        <th>Solución</th>
+                        <th>Fecha de devolucion</th>
+                        <th>Persona que Recibe</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>PORTÁTIL</td>
+                        <td>HP 245 G6</td>
+                        <td>No inicia SO</td>
+                        <td>Formateo</td>
+                        <td>23/08/2025</td>
+                        <td>Carlos Romero</td>
+                        <td><span class="badge entregado">✅ Entregado</span></td>
+                    </tr>
+                    <tr>
+                        <td>ESCRITORIO</td>
+                        <td>LENOVO M725S</td>
+                        <td>Lento rendimiento</td>
+                        <td>Mantenimiento preventivo</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td><span class="badge pendiente">⌛ Pendiente</span></td>
+                    </tr>
+                    <tr>
+                        <td>PORTÁTIL</td>
+                        <td>ACER Aspire 3</td>
+                        <td>Ruido en ventilador</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td>-</td>
+                        <td><span class="badge proceso">🔧 En proceso</span></td>
+                    </tr>
+                </tbody>
+            </table>
+
+
+        </section>
+
+        <!-- Formulario -->
+        <section id="formulario" class="view">
+            <div class="container">
+                <h2>Registro de Soporte Técnico</h2>
+                <form id="formRegistro" autocomplete="off">
+                    <!-- PARTE 1 -->
+                    <div>
+                        <label>Tipo*</label>
+                        <select name="tipo" required>
+                            <option value="">Seleccione…</option>
+                            <option>PORTATIL</option>
+                            <option>ESCRITORIO</option>
+                            <option>IMPRESORA</option>
+                            <option>OTRO</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Marca y Modelo</label>
+                        <select name="marca_modelo" required>
+                            <option value="">Seleccione…</option>
+                            <option>HP 245 G6</option>
+                            <option>LENOVO V330</option>
+                            <option>LENOVO M725S</option>
+                            <option>OTRO</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Capacidad Disco Duro</label>
+                        <select name="disco_duro" required>
+                            <option value="">Seleccione…</option>
+                            <option>256 GB</option>
+                            <option>500 GB</option>
+                            <option>1 TB</option>
+                            <option>OTRO</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Memoria RAM</label>
+                        <select name="ram" required>
+                            <option value="">Seleccione…</option>
+                            <option>4 GB</option>
+                            <option>8 GB</option>
+                            <option>16 GB</option>
+                            <option>32 GB</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Procesador</label>
+                        <select name="procesador" required>
+                            <option value="">Seleccione…</option>
+                            <option>AMD RYZEN 3</option>
+                            <option>AMD RYZEN 5</option>
+                            <option>INTEL CORE I3</option>
+                            <option>INTEL CORE I5</option>
+                            <option>INTEL CORE I7</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Persona que Entrega</label>
+                        <input name="persona_entrega" />
+                    </div>
+                    <div>
+                        <label>Fecha de Recibido</label>
+                        <input type="date" name="fecha_recibido" />
+                    </div>
+                    <div class="full">
+                        <label>Problema</label>
+                        <textarea name="problema" placeholder="Describa el problema…"></textarea>
+                    </div>
+                    <div class="actions">
+                        <button type="button" class="primary" id="btnRegistrar">Registrar Ingreso</button>
+                    </div>
+
+                    <!-- PARTE 2 -->
+                    <div class="full">
+                        <label>Solución</label>
+                        <textarea name="solucion" placeholder="Describa la solución…"></textarea>
+                    </div>
+                    <div>
+                        <label>Fecha de Devolución</label>
+                        <input type="date" name="fecha_devolucion" />
+                    </div>
+                    <div class="full">
+                        <label>Persona que Recibe</label>
+                        <input name="persona_recibe" />
+                    </div>
+                    <div class="actions">
+                        <button type="button" class="secondary" id="btnActualizar">Actualizar Entrega</button>
+                    </div>
+                </form>
+                <p id="mensaje" class="msg"></p>
+            </div>
+
+        </section>
+    </main>
+
+
+
+    <script>
+        // --- Navbar ---
+        const links = document.querySelectorAll("header nav a");
+        const views = document.querySelectorAll(".view");
+
+        links.forEach(link => {
+            link.addEventListener("click", e => {
+                e.preventDefault();
+                links.forEach(l => l.classList.remove("active"));
+                link.classList.add("active");
+
+                const viewId = link.getAttribute("data-view");
+                views.forEach(v => v.classList.remove("active"));
+                document.getElementById(viewId).classList.add("active");
+            });
+        });
+
+        // --- Buscador ---
+        document.getElementById('buscar').addEventListener('input', function () {
+            const filter = this.value.toLowerCase();
+            document.querySelectorAll('#tablaRegistros tbody tr').forEach(row => {
+                row.style.display = row.innerText.toLowerCase().includes(filter) ? '' : 'none';
+            });
+        });
+
+        /************ Utilidades LocalStorage ************/
+        function getRegistros() {
+            try { return JSON.parse(localStorage.getItem("registros")) || []; }
+            catch { return []; }
+        }
+        function setRegistros(arr) {
+            localStorage.setItem("registros", JSON.stringify(arr));
+        }
+
+        /************ Helpers ************/
+        const $form = document.getElementById("formRegistro");
+        const $msg = document.getElementById("mensaje");
+
+        // Derivar estado visual desde los campos del registro
+        function estadoRegistro(r) {
+            const entregado = (r.fecha_devolucion && r.fecha_devolucion.trim()) ||
+                (r.persona_recibe && r.persona_recibe.trim()) ||
+                (r.solucion && r.solucion.trim());
+            return entregado
+                ? { texto: "✅ Entregado", clase: "entregado" }
+                : { texto: "🔧 En proceso", clase: "proceso" };
+        }
+
+        // Por seguridad básica al pintar HTML
+        function esc(v) {
+            return (v ?? "").toString()
+                .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+        }
+
+        /************ Render del Dashboard (sobrescribe el anterior) ************/
+        function renderTabla() {
+            const tbody = document.querySelector("#tablaRegistros tbody");
+            if (!tbody) return;
+
+            const registros = getRegistros();
+            tbody.innerHTML = "";
+
+            registros.forEach((r, i) => {
+                const est = estadoRegistro(r);
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+        <td>${esc(r.tipo)}</td>
+        <td>${esc(r.marca_modelo)}</td>
+        <td>${esc(r.problema) || "-"}</td>
+        <td>${esc(r.persona_entrega) || "-"}</td>
+        <td>${esc(r.fecha_recibido) || "-"}</td>
+        <td>${esc(r.solucion) || "-"}</td>
+        <td>${esc(r.fecha_devolucion) || "-"}</td>
+        <td>${esc(r.persona_recibe) || "-"}</td>
+        <span class="badge ${est.clase}">${est.texto}</span>
+          <button data-edit="${i}" style="margin-left:8px; padding:4px 8px; border:0; border-radius:6px; cursor:pointer;">✏️ Editar</button>
+          <button data-del="${i}" style="margin-left:4px; padding:4px 8px; border:0; border-radius:6px; cursor:pointer; background:#f44336; color:white;">🗑️ Eliminar</button>
+        </td>
+      `;
+                tbody.appendChild(tr);
+            });
+
+            // Botones Editar
+            tbody.querySelectorAll("button[data-edit]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const idx = parseInt(btn.dataset.edit, 10);
+                    cargarEnFormulario(idx);
+                });
+            });
+
+            // Botones Eliminar
+            tbody.querySelectorAll("button[data-del]").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const idx = parseInt(btn.dataset.del, 10);
+                    eliminarRegistro(idx);
+                });
+            });
+        }
+
+        // 👉 Función que elimina un registro
+        function eliminarRegistro(idx) {
+            let registros = getRegistros();
+            if (!confirm("¿Seguro que deseas eliminar este registro?")) return;
+            registros.splice(idx, 1);
+            localStorage.setItem("registros", JSON.stringify(registros));
+            renderTabla();
+        }
+
+        /************ Cargar registro en el formulario para editar ************/
+        function cargarEnFormulario(index) {
+            const registros = getRegistros();
+            const r = registros[index];
+            if (!r || !$form) return;
+
+            // Rellenar cada campo si existe en el form
+            for (const [k, v] of Object.entries(r)) {
+                if ($form.elements[k]) $form.elements[k].value = v;
+            }
+
+            // Guardar índice de edición en dataset
+            $form.dataset.index = index;
+
+            // Mensaje y navegar a la vista de formulario
+            if ($msg) { $msg.textContent = "✏️ Editando registro #" + (index + 1); $msg.style.color = "orange"; }
+            document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+            document.getElementById("formulario").classList.add("active");
+            document.querySelectorAll("header nav a").forEach(a => a.classList.remove("active"));
+            const linkForm = document.querySelector("header nav a[data-view='formulario']");
+            if (linkForm) linkForm.classList.add("active");
+        }
+
+        /************ Registrar Ingreso (nuevo o reemplazo si está en edición) ************/
+        (function wireRegistrar() {
+            const btn = document.getElementById("btnRegistrar");
+            if (!btn || !$form) return;
+            btn.addEventListener("click", () => {
+                const data = Object.fromEntries(new FormData($form).entries());
+                const registros = getRegistros();
+
+                if ($form.dataset.index !== undefined) {
+                    // Si venimos de editar y el usuario decide "Registrar Ingreso", reemplazamos.
+                    const idx = parseInt($form.dataset.index, 10);
+                    registros[idx] = data;
+                    delete $form.dataset.index;
+                    if ($msg) { $msg.textContent = "✏️ Registro actualizado (ingreso)"; $msg.style.color = "blue"; }
+                } else {
+                    // Alta nueva
+                    registros.push(data);
+                    if ($msg) { $msg.textContent = "✅ Ingreso registrado correctamente"; $msg.style.color = "green"; }
+                }
+
+                setRegistros(registros);
+                renderTabla();
+                $form.reset();
+            });
+        })();
+
+        /************ Actualizar Entrega (nuevo o reemplazo si está en edición) ************/
+        (function wireActualizar() {
+            const btn = document.getElementById("btnActualizar");
+            if (!btn || !$form) return;
+            btn.addEventListener("click", () => {
+                const data = Object.fromEntries(new FormData($form).entries());
+                const registros = getRegistros();
+
+                if ($form.dataset.index !== undefined) {
+                    const idx = parseInt($form.dataset.index, 10);
+                    registros[idx] = data;                // Reemplaza el registro editado
+                    delete $form.dataset.index;
+                    if ($msg) { $msg.textContent = "✅ Registro actualizado (entrega)"; $msg.style.color = "blue"; }
+                } else {
+                    // Si no estaba editando, se agrega como nuevo (por si quieres usarlo así)
+                    registros.push(data);
+                    if ($msg) { $msg.textContent = "✅ Entrega guardada"; $msg.style.color = "green"; }
+                }
+
+                setRegistros(registros);
+                renderTabla();
+                $form.reset();
+            });
+        })();
+
+        /************ Render inicial y al abrir Dashboard ************/
+        renderTabla();
+        document.querySelectorAll("header nav a").forEach(a => {
+            a.addEventListener("click", () => {
+                if (a.getAttribute("data-view") === "dashboard") {
+                    renderTabla();
+                }
+            });
+        });
+
+        // 👉 Exportar a PDF
+        document.getElementById('btnExportPDF').addEventListener('click', () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("Registros de Soporte Técnico", 14, 15);
+            doc.autoTable({ html: '#tablaRegistros' });
+            doc.save("registros_soporte.pdf");
+        });
+
+        // 👉 Exportar a Excel (CSV)
+        document.getElementById('btnExportExcel').addEventListener('click', () => {
+            let table = document.querySelector("#tablaRegistros");
+            let rows = Array.from(table.querySelectorAll("tr"));
+            let csv = rows.map(row => {
+                let cols = row.querySelectorAll("th, td");
+                return Array.from(cols).map(col => `"${col.innerText}"`).join(",");
+            }).join("\n");
+
+            let blob = new Blob([csv], { type: "text/csv" });
+            let url = window.URL.createObjectURL(blob);
+            let a = document.createElement("a");
+            a.href = url;
+            a.download = "registros_soporte.csv";
+            a.click();
+        });
+
+
+
+    </script>
+</body>
+
+</html>
